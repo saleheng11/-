@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بوابة تحليل الشخصية المتقدمة</title>
+    <style>
+        :root {
+            --primary: #00b894;
+            --secondary: #55efc4;
+            --background: #2d3436;
+            --card-bg: #1e272e;
+            --text: #dfe6e9;
+            --text-muted: #b2bec3;
+            --danger: #d63031;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
+
+        body {
+            background: linear-gradient(135deg, var(--background), #000000);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            background: var(--card-bg);
+            padding: 40px 30px;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.8);
+            border: 1px solid rgba(255,255,255,0.05);
+            text-align: center;
+        }
+
+        h2 { margin-bottom: 20px; color: var(--secondary); }
+        p { color: var(--text-muted); margin-bottom: 30px; line-height: 1.8; }
+
+        .input-group { margin-bottom: 20px; text-align: right; }
+        label { display: block; margin-bottom: 8px; color: var(--text); }
+        input {
+            width: 100%; padding: 12px; background: rgba(0,0,0,0.3);
+            border: 1px solid #555; border-radius: 8px; color: #fff; outline: none;
+        }
+        input:focus { border-color: var(--primary); }
+
+        button {
+            width: 100%; padding: 14px; background: var(--primary); border: none;
+            border-radius: 8px; color: #111; font-size: 1.1rem; font-weight: bold;
+            cursor: pointer; transition: 0.3s; margin-top: 10px;
+        }
+        button:hover { background: var(--secondary); }
+        
+        .admin-btn { background: var(--danger); color: white; margin-top: 20px;}
+        .admin-btn:hover { background: #ff7675; }
+
+        .hidden { display: none !important; }
+
+        .options-container { display: flex; flex-direction: column; gap: 12px; }
+        .option-btn {
+            background: rgba(255,255,255,0.05); border: 1px solid #555;
+            padding: 15px; border-radius: 8px; color: white; cursor: pointer;
+            text-align: right; font-size: 1rem; line-height: 1.5;
+        }
+        .option-btn:hover { background: rgba(0, 184, 148, 0.2); border-color: var(--primary); }
+
+        .progress-bar { width: 100%; height: 8px; background: #333; border-radius: 4px; margin-bottom: 25px; }
+        .progress { height: 100%; background: var(--primary); width: 0%; transition: 0.4s; }
+
+        /* ستايل لوحة الإدارة */
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; color: white; }
+        th, td { border: 1px solid #555; padding: 10px; text-align: center; }
+        th { background: #333; color: var(--secondary); }
+    </style>
+</head>
+<body>
+
+    <!-- 1. شاشة الدخول (تم حذف التلميح السري) -->
+    <div id="login-card" class="container">
+        <h2>أهلاً بك في بوابة التحليل 👁️</h2>
+        <p>الرجاء إدخال اسمك الحقيقي لتتمكن الأداة من حفظ نتيجتك المخصصة وبدء الاختبار الحصري.</p>
+        
+        <div class="input-group">
+            <input type="text" id="username" placeholder="ادخل اسمك هنا...">
+        </div>
+        <button onclick="handleLogin()">دخول</button>
+    </div>
+
+    <!-- 2. شاشة الإدارة (سرية للمسؤول فقط) -->
+    <div id="admin-card" class="container hidden">
+        <h2>لوحة تحكم الإدارة 🛡️</h2>
+        <p>هنا يمكنك متابعة كل من دخل إلى الموقع وأجرى الاختبار.</p>
+        <div style="overflow-x: auto;">
+            <table id="users-table">
+                <thead>
+                    <tr>
+                        <th>الاسم</th>
+                        <th>النتيجة (الشخصية)</th>
+                        <th>وقت الدخول</th>
+                    </tr>
+                </thead>
+                <tbody id="users-tbody"></tbody>
+            </table>
+        </div>
+        <button class="admin-btn" onclick="clearData()">مسح جميع البيانات</button>
+        <button onclick="location.reload()" style="background: #555; color: white;">خروج</button>
+    </div>
+
+    <!-- 3. شاشة الأسئلة -->
+    <div id="quiz-card" class="container hidden">
+        <div class="progress-bar"><div id="progress" class="progress"></div></div>
+        <h2 id="question-text" style="font-size: 1.4rem; line-height: 1.6; margin-bottom: 20px;"></h2>
+        
+        <div class="options-container" id="options-box"></div>
+    </div>
+
+    <!-- 4. شاشة النتيجة -->
+    <div id="result-card" class="container hidden">
+        <h2>اكتمل التحليل ✨</h2>
+        <p>بناءً على المعطيات التي قدمتها يا <span id="user-display" style="color: var(--secondary);"></span>، إليك النتيجة:</p>
+        <div id="result-text" style="background: rgba(0,0,0,0.4); padding: 20px; border-radius: 10px; border: 1px solid var(--primary); line-height: 1.8; margin-bottom: 20px;"></div>
+        <button onclick="location.reload()">إنهاء وخروج</button>
+    </div>
+
+    <script>
+        let currentUser = "";
+        let currentQuestionIndex = 0;
+        let scores = { القيادي: 0, المبدع: 0, التحليلي: 0, المغامر: 0 };
+
+        // قاعدة بيانات الأسئلة
+        const questions = [
+            {
+                q: "تخيل أنك في سيناريو مليء بالحركة، وأمامك قرار مصيري يجب اتخاذه في ثوانٍ لإنقاذ الموقف. كيف تتصرف؟",
+                options: [
+                    { text: "أعطي أوامر واضحة وسريعة لمن حولي لتوزيع المهام فوراً.", score: "القيادي" },
+                    { text: "أبحث عن حل غير تقليدي أو ثغرة في الموقف لم ينتبه لها أحد.", score: "المبدع" },
+                    { text: "أحسب المخاطر سريعاً في ذهني وأختار الحل الأقل ضرراً.", score: "التحليلي" },
+                    { text: "أقفز مباشرة في قلب الحدث وأثق في ردة فعلي الجسدية السريعة.", score: "المغامر" }
+                ]
+            },
+            {
+                q: "عندما تقرر كتابة قصة أو البدء في مشروع مشروع شخصي جديد، من أين تبدأ؟",
+                options: [
+                    { text: "أضع هيكلاً واضحاً، وأحدد الموارد والأهداف والجدول الزمنية.", score: "القيادي" },
+                    { text: "أطلق العنان لخيالي، أكتب أفكاراً عشوائية ثم أربطها معاً.", score: "المبدع" },
+                    { text: "أدرس مشاريع مشابهة وأجمع البيانات قبل أن أكتب كلمة واحدة.", score: "التحليلي" },
+                    { text: "أبدأ فوراً دون تخطيط مسبق وأرى إلى أين ستأخذني التجربة.", score: "المغامر" }
+                ]
+            },
+            {
+                q: "في بيئة العمل أو الدراسة، كيف تتعامل مع المهام المتراكمة؟",
+                options: [
+                    { text: "أفوض بعض المهام وأشرف على إنجاز الصورة الكبرى.", score: "القيادي" },
+                    { text: "أبتكر طريقة جديدة أو أداة تختصر عليّ الكثير من الوقت.", score: "المبدع" },
+                    { text: "أرتب المهام حسب الأولوية والمنطق (الأهم ثم المهم).", score: "التحليلي" },
+                    { text: "أتحمس للضغط وأنجز المهام في اللحظات الأخيرة بشغف.", score: "المغامر" }
+                ]
+            },
+            {
+                q: "إذا طُلب منك اختيار أسلوب لتعلم مهارة تقنية معقدة، ماذا تختار؟",
+                options: [
+                    { text: "أبحث عن خبير يعلمني وأقود مجموعة دراسية لتبادل المنفعة.", score: "القيادي" },
+                    { text: "أتعلم من خلال تصميم شيء جمالي أو فني يدمج هذه التقنية.", score: "المبدع" },
+                    { text: "أقرأ الأدلة التفصيلية والوثائق الرسمية خطوة بخطوة.", score: "التحليلي" },
+                    { text: "أقوم بالتجربة والخطأ مباشرة في النظام دون قراءة التعليمات.", score: "المغامر" }
+                ]
+            },
+            {
+                q: "ما هو الشيء الذي يجذب انتباهك أكثر في التفاصيل البصرية؟",
+                options: [
+                    { text: "التنظيم، التناسق، ومدى خدمة التصميم للهدف العملي.", score: "القيادي" },
+                    { text: "الجماليات، تناسق الألوان الكلاسيكية، واللمسات الفنية.", score: "المبدع" },
+                    { text: "الأنماط، الهندسة، وكيفية ترابط الأجزاء مع بعضها بدقة.", score: "التحليلي" },
+                    { text: "الغرابة، الجرأة في التصميم، والأشياء غير المألوفة.", score: "المغامر" }
+                ]
+            }
+        ];
+
+        function handleLogin() {
+            const username = document.getElementById('username').value.trim();
+            if(!username) { alert("الرجاء إدخال اسمك!"); return; }
+
+            // دخول الإدارة السري يظل فعالاً بكتابة admin في خانة الاسم
+            if(username.toLowerCase() === "admin") {
+                document.getElementById('login-card').classList.add('hidden');
+                document.getElementById('admin-card').classList.remove('hidden');
+                loadAdminData();
+                return;
+            }
+
+            currentUser = username;
+            document.getElementById('login-card').classList.add('hidden');
+            document.getElementById('quiz-card').classList.remove('hidden');
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            if(currentQuestionIndex >= questions.length) {
+                showResult();
+                return;
+            }
+
+            document.getElementById('progress').style.width = ((currentQuestionIndex / questions.length) * 100) + "%";
+            
+            const qData = questions[currentQuestionIndex];
+            document.getElementById('question-text').innerText = qData.q;
+            
+            const box = document.getElementById('options-box');
+            box.innerHTML = "";
+
+            qData.options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = "option-btn";
+                btn.innerText = opt.text;
+                btn.onclick = () => {
+                    scores[opt.score]++;
+                    currentQuestionIndex++;
+                    loadQuestion();
+                };
+                box.appendChild(btn);
+            });
+        }
+
+        function showResult() {
+            document.getElementById('quiz-card').classList.add('hidden');
+            document.getElementById('result-card').classList.remove('hidden');
+            document.getElementById('user-display').innerText = currentUser;
+
+            let highestType = Object.keys(scores).reduce((a, b) => scores[a] > scores[b] ? a : b);
+            
+            let analysis = "";
+            if(highestType === "القيادي") analysis = "أنت شخصية قيادية بالفطرة! تستطيع رؤية الصورة الكبيرة وتوجيه من حولك بكفاءة. لديك قدرة عالية على الإدارة واتخاذ القرارات الصعبة.";
+            if(highestType === "المبدع") analysis = "أنت فنان ومبتكر! خيالك خصب جداً وتميل إلى رؤية العالم بطريقة فريدة. تنجذب للجماليات وتستطيع خلق حلول خارج الصندوق.";
+            if(highestType === "التحليلي") analysis = "عقلك يعمل مثل الآلة الدقيقة! تحب المنطق، البيانات، وفهم كيف تعمل الأشياء من الداخل. أنت المرجع الأساسي لحل المشكلات المعقدة.";
+            if(highestType === "المغامر") analysis = "شخصيتك جريئة ومحبة للحركة! تكره الروتين وتزدهر في المواقف التي تتطلب سرعة بديهة وشجاعة. أنت دائماً مستعد للتجربة.";
+
+            document.getElementById('result-text').innerText = analysis;
+
+            saveUserData(currentUser, highestType);
+        }
+
+        function saveUserData(name, result) {
+            let users = JSON.parse(localStorage.getItem('quizUsers')) || [];
+            let time = new Date().toLocaleString('ar-EG');
+            users.push({ name, result, time });
+            localStorage.setItem('quizUsers', JSON.stringify(users));
+        }
+
+        function loadAdminData() {
+            let users = JSON.parse(localStorage.getItem('quizUsers')) || [];
+            let tbody = document.getElementById('users-tbody');
+            tbody.innerHTML = "";
+            
+            if(users.length === 0) {
+                tbody.innerHTML = "<tr><td colspan='3'>لا يوجد مستخدمين حتى الآن</td></tr>";
+                return;
+            }
+
+            users.forEach(u => {
+                tbody.innerHTML += `<tr><td>${u.name}</td><td>${u.result}</td><td>${u.time}</td></tr>`;
+            });
+        }
+
+        function clearData() {
+            if(confirm("هل أنت متأكد من مسح كل البيانات؟")) {
+                localStorage.removeItem('quizUsers');
+                loadAdminData();
+            }
+        }
+    </script>
+</body>
+</html>
